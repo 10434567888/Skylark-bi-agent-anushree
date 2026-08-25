@@ -2,7 +2,7 @@
 Resilience and normalization layer for Monday.com Deals and Work Orders boards.
 """
 from __future__ import annotations
-
+from monday_api import get_board_items, get_secret
 import os
 from datetime import datetime, timezone
 from typing import Any
@@ -172,8 +172,8 @@ def get_data_health(df_deals: pd.DataFrame, df_wo: pd.DataFrame) -> dict[str, An
     }
 
 def load_data() -> tuple[pd.DataFrame, pd.DataFrame, dict[str, Any]]:
-    deals_id = os.getenv("DEALS_BOARD_ID", "5030845167")
-    wo_id = os.getenv("WORK_ORDERS_BOARD_ID", "5030845218")
+    deals_id = get_secret("DEALS_BOARD_ID", "5030843351")
+    wo_id = get_secret("WORK_ORDERS_BOARD_ID", "5030843727")
 
     deals_raw = get_board_items(deals_id)
     wo_raw = get_board_items(wo_id)

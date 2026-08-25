@@ -8,23 +8,23 @@ load_dotenv()
 
 MONDAY_API_URL = "https://api.monday.com/v2"
 
-def _get_secret(key_name: str, fallback: str = "") -> str:
-    """Helper function to fetch keys from env vars or Streamlit secrets safely."""
-    val = os.getenv(key_name)
+def get_secret(key: str, default: str = "") -> str:
+    """Fetches key from os.getenv first, then st.secrets as fallback."""
+    val = os.getenv(key)
     if val:
         return val
     try:
-        if key_name in st.secrets:
-            return str(st.secrets[key_name])
+        if key in st.secrets:
+            return str(st.secrets[key])
     except Exception:
         pass
-    return fallback
+    return default
 
 def get_board_items(board_id: str, api_key: str = None) -> pd.DataFrame:
     """
     Dynamically fetches all items and column values from a specified Monday.com board.
     """
-    token = api_key or _get_secret("MONDAY_API_KEY")
+    token = api_key or get_secret("MONDAY_API_KEY")
     if not token:
         raise ValueError("MONDAY_API_KEY is not set in environment or arguments.")
 
@@ -34,7 +34,6 @@ def get_board_items(board_id: str, api_key: str = None) -> pd.DataFrame:
         "Content-Type": "application/json"
     }
 
-    # Query board items with column titles and formatted values
     query = """
     query ($boardIds: [ID!]) {
       boards (ids: $boardIds) {
@@ -93,23 +92,4 @@ def get_board_items(board_id: str, api_key: str = None) -> pd.DataFrame:
                 row[col_title] = col_val.get("text")
         rows.append(row)
 
-    df = pd.DataFrame(rows)
-    return df
-
-if __name__ == "__main__":
-    deals_id = _get_secret("DEALS_BOARD_ID")
-    work_orders_id = _get_secret("WORK_ORDERS_BOARD_ID")
-    
-    print(f"Fetching Deals Board (ID: {deals_id})...")
-    df_deals = get_board_items(deals_id)
-    print("--- Deals Columns & Sample ---")
-    print("Columns:", list(df_deals.columns))
-    print(f"Total Rows: {len(df_deals)}")
-    print(df_deals.head(2))
-
-    print(f"\nFetching Work Orders Board (ID: {work_orders_id})...")
-    df_wo = get_board_items(work_orders_id)
-    print("--- Work Orders Columns & Sample ---")
-    print("Columns:", list(df_wo.columns))
-    print(f"Total Rows: {len(df_wo)}")
-    print(df_wo.head(2))
+    return pd.DataFrame(rows)
