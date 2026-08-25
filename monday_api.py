@@ -1,17 +1,30 @@
 import os
 import requests
 import pandas as pd
+import streamlit as st
 from dotenv import load_dotenv
 
 load_dotenv()
 
 MONDAY_API_URL = "https://api.monday.com/v2"
 
+def _get_secret(key_name: str, fallback: str = "") -> str:
+    """Helper function to fetch keys from env vars or Streamlit secrets safely."""
+    val = os.getenv(key_name)
+    if val:
+        return val
+    try:
+        if key_name in st.secrets:
+            return str(st.secrets[key_name])
+    except Exception:
+        pass
+    return fallback
+
 def get_board_items(board_id: str, api_key: str = None) -> pd.DataFrame:
     """
     Dynamically fetches all items and column values from a specified Monday.com board.
     """
-    token = api_key or os.getenv("MONDAY_API_KEY")
+    token = api_key or _get_secret("MONDAY_API_KEY")
     if not token:
         raise ValueError("MONDAY_API_KEY is not set in environment or arguments.")
 
@@ -84,8 +97,8 @@ def get_board_items(board_id: str, api_key: str = None) -> pd.DataFrame:
     return df
 
 if __name__ == "__main__":
-    deals_id = os.getenv("DEALS_BOARD_ID")
-    work_orders_id = os.getenv("WORK_ORDERS_BOARD_ID")
+    deals_id = _get_secret("DEALS_BOARD_ID")
+    work_orders_id = _get_secret("WORK_ORDERS_BOARD_ID")
     
     print(f"Fetching Deals Board (ID: {deals_id})...")
     df_deals = get_board_items(deals_id)
